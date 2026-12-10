@@ -73,7 +73,7 @@ fn test_infos() {
         serde_json::from_slice(output).expect("Failed to parse infos JSON");
 
     assert_eq!(info["name"], "jackett_lookup");
-    assert_eq!(info["version"], 7);
+    assert_eq!(info["version"], env!("CARGO_PKG_VERSION_MINOR").parse::<u16>().unwrap());
     println!("\n=== Plugin info ===\n{}", serde_json::to_string_pretty(&info).unwrap());
 }
 
@@ -260,6 +260,7 @@ fn test_lookup_movie_with_imdb() {
             name: Some("Fight Club".to_string()),
             ids: Some(RsIds::from_imdb("tt0137523".to_string())),
             page_key: None,
+            ..Default::default()
         }),
         credential: make_credential(),
         params: make_params(),
