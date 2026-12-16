@@ -27,8 +27,8 @@ This is an Extism WebAssembly plugin that integrates with Jackett (a torrent ind
 The plugin exposes three main functions via `#[plugin_fn]`:
 
 - **`infos()`** - Returns plugin metadata (name: "jackett_lookup", capabilities: Lookup + Request)
-- **`lookup()`** - Searches Jackett for episodes or movies, returns torrent/magnet results
-- **`process()`** / **`request_permanent()`** - Converts Jackett torrent links to magnet URIs
+- **`lookup()`** - Searches Jackett for episodes or movies, returns torrent/magnet results (magnets are `permanent`; a torrent link carries the indexer token and isn't)
+- **`process()`** / **`request_permanent()`** - Converts Jackett torrent links to magnet URIs, `unprocessed` and `permanent`: the server runs the request plugins again on the magnet (a debrid plugin reads it), and stores it for virtual libraries
 
 ### Key Patterns
 
