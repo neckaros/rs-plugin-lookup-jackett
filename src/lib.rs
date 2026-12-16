@@ -54,7 +54,11 @@ impl TryFrom<JackettResult> for RsRequest {
         let mut request = if let Some(magnet) = value.magnet_uri {
             RsRequest { upload_id: None, url: magnet, mime: Some("applications/x-bittorrent".to_owned()), size: value.size, filename: Some(value.title), referer: value.tracker, status: RsRequestStatus::Unprocessed, permanent: true, ..Default::default() }
         } else if let Some(url) = value.link {
-            RsRequest { upload_id: None, url, mime: Some(JACKET_MIME.to_owned()), size: value.size, filename: Some(value.title), referer: value.tracker, status: RsRequestStatus::Unprocessed, permanent: false, ..Default::default() }
+            // Some indexers give the magnet as the link: a magnet is permanent. Otherwise a link
+            // carrying the indexer's token, to a torrent file: process turns it into a magnet
+            let magnet = url.starts_with("magnet:");
+            let mime = if magnet { "applications/x-bittorrent" } else { JACKET_MIME };
+            RsRequest { upload_id: None, url, mime: Some(mime.to_owned()), size: value.size, filename: Some(value.title), referer: value.tracker, status: RsRequestStatus::Unprocessed, permanent: magnet, ..Default::default() }
         } else {
             return Err(JackettError::NoLink(value))
         };
@@ -254,7 +258,8 @@ pub fn process(Json(request): Json<RsRequestPluginRequest>) -> FnResult<Json<RsR
                         .map_err(|e| WithReturnCode::new(extism_pdk::Error::msg(format!("Failed to parse torrent: {}", e)), 500))?;
                     let mut final_request = request.request.clone();
                     final_request.url = magnet;
-                    final_request.status = RsRequestStatus::Intermediate;
+                    // A magnet, for the request plugins (the server runs them again on a changed link)
+                    final_request.status = RsRequestStatus::Unprocessed;
                     final_request.permanent = true;
                     final_request.mime = Some("applications/x-bittorrent".to_owned());
                     Ok(Json(final_request))
@@ -319,6 +324,29 @@ pub fn request_permanent(Json(request): Json<RsRequestPluginRequest>) -> FnResul
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn magnets_are_permanent() {
+        let result = |link: Option<&str>, magnet_uri: Option<&str>| {
+            RsRequest::try_from(JackettResult {
+                title: "Title".to_owned(),
+                link: link.map(str::to_owned),
+                magnet_uri: magnet_uri.map(str::to_owned),
+                ..Default::default()
+            })
+            .expect("a request")
+        };
+        let magnet = result(Some("http://jackett.example/dl?apikey=#token#"), Some("magnet:?xt=urn:btih:abc"));
+        assert!(magnet.permanent);
+        assert_eq!(magnet.url, "magnet:?xt=urn:btih:abc");
+        let link_magnet = result(Some("magnet:?xt=urn:btih:abc"), None);
+        assert!(link_magnet.permanent);
+        assert_eq!(link_magnet.mime.as_deref(), Some("applications/x-bittorrent"));
+        let torrent = result(Some("http://jackett.example/dl?apikey=#token#"), None);
+        assert!(!torrent.permanent);
+        assert_eq!(torrent.mime.as_deref(), Some(JACKET_MIME));
+        assert_eq!(torrent.status, RsRequestStatus::Unprocessed);
+    }
 
     #[test]
     fn request() {
