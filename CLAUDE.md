@@ -11,12 +11,14 @@ cargo build --target wasm32-unknown-unknown
 # Build the WASM plugin (release)
 cargo build --target wasm32-unknown-unknown --release
 
-# Run tests
-cargo test
+# Run tests (build the release WASM first: the lookup tests load it)
+JACKETT_URL=https://jackett.example/ JACKETT_TOKEN=your_key cargo test
 
 # Check code without building
 cargo check
 ```
+
+The lookup tests search a real Jackett server, given only by those two variables: never write an address or a key in the repo, which is public.
 
 ## Architecture
 

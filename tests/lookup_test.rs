@@ -12,15 +12,12 @@ mod episode_filter;
 
 use episode_filter::{title_matches_episode, title_matches_season};
 
-const DEFAULT_JACKETT_URL: &str = "https://nseat-jackett.jezequel.org/";
-const DEFAULT_JACKETT_TOKEN: &str = "3gk0bdlkiek33tozyz3q80uq2tgk7xfz";
-
 fn jackett_token() -> String {
-    std::env::var("JACKETT_TOKEN").unwrap_or_else(|_| DEFAULT_JACKETT_TOKEN.to_string())
+    std::env::var("JACKETT_TOKEN").expect("set JACKETT_TOKEN to your Jackett API key")
 }
 
 fn jackett_url() -> String {
-    std::env::var("JACKETT_URL").unwrap_or_else(|_| DEFAULT_JACKETT_URL.to_string())
+    std::env::var("JACKETT_URL").expect("set JACKETT_URL to your Jackett server's address")
 }
 
 fn build_plugin() -> Plugin {
