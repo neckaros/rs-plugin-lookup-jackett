@@ -24,7 +24,7 @@ This is an Extism WebAssembly plugin that integrates with Jackett (a torrent ind
 
 ### Plugin Capabilities
 
-The plugin exposes three main functions via `#[plugin_fn]`:
+The plugin exposes these functions via `#[plugin_fn]`:
 
 - **`infos()`** - Returns plugin metadata (name: "jackett_lookup", capabilities: Lookup + Request)
 - **`lookup()`** - Searches Jackett for episodes or movies, returns torrent/magnet results (magnets are `permanent`; a torrent link carries the indexer token and isn't)
